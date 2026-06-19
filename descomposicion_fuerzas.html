@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Descomposición de Fuerzas — Estática</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#1a1a2e;color:#eee;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:20px;}
+  .container{background:#16213e;border-radius:12px;padding:24px;max-width:1050px;width:100%;box-shadow:0 8px 32px rgba(0,0,0,0.4);}
+  h1{text-align:center;color:#e94560;margin-bottom:16px;font-size:1.5em;}
+
+  .tabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap;}
+  .tab{flex:1;min-width:170px;padding:10px 12px;background:#0f3460;border:none;color:#aaa;font-size:0.85em;font-weight:600;cursor:pointer;border-radius:6px 6px 0 0;transition:.2s;text-align:center;}
+  .tab:hover{color:#fff;background:#1a3a6e;}
+  .tab.activo{background:#e94560;color:#fff;}
+  .seccion{display:none;}
+  .seccion.activo{display:block;}
+
+  .grid{display:grid;grid-template-columns:400px 1fr;gap:20px;}
+  @media(max-width:880px){.grid{grid-template-columns:1fr;}}
+
+  .panel{background:#0f3460;border-radius:8px;padding:20px;margin-bottom:14px;}
+
+  .input-row{display:grid;gap:10px;margin-bottom:8px;}
+  .input-row.c2{grid-template-columns:1fr 1fr;}
+  .input-row.c3{grid-template-columns:1fr 1fr 1fr;}
+  .input-row.c4{grid-template-columns:1fr 1fr 1fr 1fr;}
+  .input-group label{display:block;font-size:0.8em;color:#ccc;margin-bottom:3px;}
+  .input-group input,.input-group select{width:100%;padding:7px 9px;border:1px solid #444;border-radius:6px;background:#1a1a2e;color:#fff;font-size:0.9em;}
+  .input-group input:focus,.input-group select:focus{outline:none;border-color:#e94560;}
+
+  .fuerza-block{background:#1a1a2e;border-radius:8px;padding:12px;margin-bottom:10px;border-left:4px solid #ff6b6b;}
+  .fuerza-block.datos{border-left-color:#4ecdc4;}
+  .fuerza-block h4{margin-bottom:6px;font-size:0.88em;color:#ff6b6b;}
+  .fuerza-block.datos h4{color:#4ecdc4;}
+
+  button{width:100%;padding:10px;margin-top:8px;border:none;border-radius:6px;font-size:0.95em;font-weight:bold;cursor:pointer;transition:.2s;}
+  .btn-calcular{background:#e94560;color:#fff;}
+  .btn-calcular:hover{background:#c73a52;}
+  .btn-limpiar{background:#333;color:#ccc;}
+  .btn-limpiar:hover{background:#555;}
+
+  .resultados{background:#1a1a2e;border-radius:8px;padding:14px;margin-top:12px;}
+  .resultados h3{color:#e94560;font-size:0.9em;margin-bottom:8px;}
+  .resultado-item{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #333;font-size:0.88em;}
+  .resultado-item:last-child{border-bottom:none;}
+  .valor{color:#0ff;font-weight:bold;}
+
+  canvas{display:block;width:100%;border-radius:8px;background:#0a0a1a;}
+  .canvas-title{text-align:center;color:#ccc;font-size:0.85em;margin-bottom:4px;}
+  .zoom-hint{text-align:center;color:#555;font-size:0.72em;margin-bottom:4px;}
+  .leyendas{margin-top:10px;display:flex;gap:16px;flex-wrap:wrap;}
+  .leyenda{display:flex;align-items:center;gap:5px;font-size:0.82em;}
+
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button{opacity:1;}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Descomposición de una Fuerza</h1>
+
+  <div class="tabs">
+    <button class="tab activo" onclick="cambiarTab('concurrentes',this)">En 2 Fuerzas Concurrentes</button>
+    <button class="tab" onclick="cambiarTab('paralelas',this)">En 2 Fuerzas Paralelas</button>
+    <button class="tab" onclick="cambiarTab('cualesquiera',this)">En 3 Fuerzas Cualesquiera</button>
+  </div>
+
+  <!-- ==================== CONCURRENTES ==================== -->
+  <div class="seccion activo" id="sec-concurrentes">
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <h3 style="color:#4ecdc4;margin-bottom:10px;font-size:0.9em;">&#9632; Fuerza a descomponer (R)</h3>
+          <div class="fuerza-block datos">
+            <div class="input-row c2">
+              <div class="input-group"><label>R [N]</label><input type="number" id="c_R" value="100" step="any"></div>
+              <div class="input-group"><label>θ<sub>R</sub> [°]</label><input type="number" id="c_aR" value="45" step="any"></div>
+            </div>
+          </div>
+          <h3 style="color:#ff6b6b;margin:12px 0 8px;font-size:0.9em;">&#9632; Direcciones de descomposición</h3>
+          <div class="input-row c2">
+            <div class="input-group"><label>Dirección θ&#8321; [°]</label><input type="number" id="c_a1" value="0" step="any"></div>
+            <div class="input-group"><label>Dirección θ&#8322; [°]</label><input type="number" id="c_a2" value="90" step="any"></div>
+          </div>
+          <button class="btn-calcular" onclick="calcConcurrentes();guardar()">Calcular</button>
+          <button class="btn-limpiar" onclick="limpConcurrentes()">Limpiar</button>
+        </div>
+        <div class="resultados" id="c_resultados">
+          <h3>&#9632; Componentes</h3>
+          <div class="resultado-item"><span>F&#8321;:</span><span class="valor" id="c_resF1">—</span></div>
+          <div class="resultado-item"><span>F&#8322;:</span><span class="valor" id="c_resF2">—</span></div>
+          <div class="resultado-item" id="c_info"></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="canvas-title">Descomposición por el método del polígono</div>
+          <div class="zoom-hint">🖱 Rueda = zoom | Arrastrar = mover | Doble clic = reencuadrar &nbsp;|&nbsp; Escala flechas: <input type="number" id="c_escF" value="0" step="0.1" style="width:55px;padding:3px 5px;border:1px solid #555;border-radius:4px;background:#1a1a2e;color:#fff;font-size:0.8em;text-align:center;" onchange="Z.con.setScaleF(+this.value)" title="0 = auto | px por N"></div>
+          <canvas id="c_canvas" width="560" height="440"></canvas>
+          <div class="leyendas">
+            <div class="leyenda"><span style="color:#ffe66d;">---</span> Fuerza R (dato)</div>
+            <div class="leyenda"><span style="color:#ff6b6b;">&#9632;</span> Componentes F₁, F₂</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PARALELAS ==================== -->
+  <div class="seccion" id="sec-paralelas">
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <h3 style="color:#4ecdc4;margin-bottom:10px;font-size:0.9em;">&#9632; Fuerza a descomponer (R)</h3>
+          <div class="fuerza-block datos">
+            <div class="input-row c3">
+              <div class="input-group"><label>R [N]</label><input type="number" id="p_R" value="100" step="any"></div>
+              <div class="input-group"><label>θ<sub>R</sub> [°]</label><input type="number" id="p_aR" value="90" step="any"></div>
+              <div class="input-group"><label>x<sub>R</sub> [m]</label><input type="number" id="p_xR" value="2" step="any"></div>
+            </div>
+          </div>
+          <h3 style="color:#ff6b6b;margin:12px 0 8px;font-size:0.9em;">&#9632; Posiciones de las rectas de acción</h3>
+          <div class="input-row c2">
+            <div class="input-group"><label>Posición x&#8321; [m]</label><input type="number" id="p_x1" value="0" step="any"></div>
+            <div class="input-group"><label>Posición x&#8322; [m]</label><input type="number" id="p_x2" value="5" step="any"></div>
+          </div>
+          <button class="btn-calcular" onclick="calcParalelas();guardar()">Calcular</button>
+          <button class="btn-limpiar" onclick="limpParalelas()">Limpiar</button>
+        </div>
+        <div class="resultados" id="p_resultados">
+          <h3>&#9632; Componentes</h3>
+          <div class="resultado-item"><span>F&#8321;:</span><span class="valor" id="p_resF1">—</span></div>
+          <div class="resultado-item"><span>F&#8322;:</span><span class="valor" id="p_resF2">—</span></div>
+          <div class="resultado-item" id="p_info"></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="canvas-title">Diagrama de fuerzas paralelas</div>
+          <div class="zoom-hint">🖱 Rueda = zoom | Arrastrar = mover | Doble clic = reencuadrar &nbsp;|&nbsp; Escala flechas: <input type="number" id="p_escF" value="0" step="0.1" style="width:55px;padding:3px 5px;border:1px solid #555;border-radius:4px;background:#1a1a2e;color:#fff;font-size:0.8em;text-align:center;" onchange="Z.par.setScaleF(+this.value)" title="0 = auto | px por N"></div>
+          <canvas id="p_canvas" width="560" height="440"></canvas>
+          <div class="leyendas">
+            <div class="leyenda"><span style="color:#ffe66d;">---</span> R (dato)</div>
+            <div class="leyenda"><span style="color:#ff6b6b;">&#9632;</span> F₁, F₂</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CUALESQUIERA ==================== -->
+  <div class="seccion" id="sec-cualesquiera">
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <h3 style="color:#4ecdc4;margin-bottom:10px;font-size:0.9em;">&#9632; Fuerza a descomponer (R)</h3>
+          <div class="fuerza-block datos">
+            <div class="input-row c4">
+              <div class="input-group"><label>R [N]</label><input type="number" id="t_R" value="100" step="any"></div>
+              <div class="input-group"><label>θ<sub>R</sub> [°]</label><input type="number" id="t_aR" value="60" step="any"></div>
+              <div class="input-group"><label>x<sub>R</sub> [m]</label><input type="number" id="t_xR" value="2" step="any"></div>
+              <div class="input-group"><label>y<sub>R</sub> [m]</label><input type="number" id="t_yR" value="3" step="any"></div>
+            </div>
+          </div>
+          <h3 style="color:#ff6b6b;margin:12px 0 8px;font-size:0.9em;">&#9632; Rectas de acción de componentes</h3>
+          <div class="fuerza-block"><h4>F&#8321;</h4>
+            <div class="input-row c3">
+              <div class="input-group"><label>x [m]</label><input type="number" id="t_x1" value="0" step="any"></div>
+              <div class="input-group"><label>y [m]</label><input type="number" id="t_y1" value="0" step="any"></div>
+              <div class="input-group"><label>θ [°]</label><input type="number" id="t_a1" value="30" step="any"></div>
+            </div>
+          </div>
+          <div class="fuerza-block"><h4>F&#8322;</h4>
+            <div class="input-row c3">
+              <div class="input-group"><label>x [m]</label><input type="number" id="t_x2" value="4" step="any"></div>
+              <div class="input-group"><label>y [m]</label><input type="number" id="t_y2" value="0" step="any"></div>
+              <div class="input-group"><label>θ [°]</label><input type="number" id="t_a2" value="120" step="any"></div>
+            </div>
+          </div>
+          <div class="fuerza-block"><h4>F&#8323;</h4>
+            <div class="input-row c3">
+              <div class="input-group"><label>x [m]</label><input type="number" id="t_x3" value="2" step="any"></div>
+              <div class="input-group"><label>y [m]</label><input type="number" id="t_y3" value="5" step="any"></div>
+              <div class="input-group"><label>θ [°]</label><input type="number" id="t_a3" value="300" step="any"></div>
+            </div>
+          </div>
+          <button class="btn-calcular" onclick="calcCualesquiera();guardar()">Calcular</button>
+          <button class="btn-limpiar" onclick="limpCualesquiera()">Limpiar</button>
+        </div>
+        <div class="resultados" id="t_resultados">
+          <h3>&#9632; Componentes</h3>
+          <div class="resultado-item"><span>F&#8321;:</span><span class="valor" id="t_resF1">—</span></div>
+          <div class="resultado-item"><span>F&#8322;:</span><span class="valor" id="t_resF2">—</span></div>
+          <div class="resultado-item"><span>F&#8323;:</span><span class="valor" id="t_resF3">—</span></div>
+          <div class="resultado-item" id="t_info"></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="canvas-title">Fuerzas componentes + R</div>
+          <div class="zoom-hint">🖱 Rueda = zoom | Arrastrar = mover | Doble clic = reencuadrar &nbsp;|&nbsp; Escala flechas: <input type="number" id="t_escF" value="0" step="0.1" style="width:55px;padding:3px 5px;border:1px solid #555;border-radius:4px;background:#1a1a2e;color:#fff;font-size:0.8em;text-align:center;" onchange="Z.cua.setScaleF(+this.value)" title="0 = auto | px por N"></div>
+          <canvas id="t_canvas" width="580" height="520"></canvas>
+          <div class="leyendas">
+            <div class="leyenda"><span style="color:#ffe66d;">---</span> R (dato)</div>
+            <div class="leyenda"><span style="color:#ff6b6b;">&#9632;</span> Componentes</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function pv(id){return parseFloat(document.getElementById(id).value)||0;}
+function setText(id,v){document.getElementById(id).textContent=v;}
+
+function cambiarTab(tab,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('activo'));
+  document.querySelectorAll('.seccion').forEach(s=>s.classList.remove('activo'));
+  btn.classList.add('activo');document.getElementById('sec-'+tab).classList.add('activo');
+  if(tab==='concurrentes') Z.con.redraw();
+  if(tab==='paralelas') Z.par.redraw();
+  if(tab==='cualesquiera') Z.cua.redraw();
+}
+
+// ================ SISTEMA DE ZOOM (compartido) ================
+const Z = {};
+
+function crearZoom(canvasId, datosFn, dibFn) {
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const st = { ox:w/2, oy:h/2, sc:50, sf:0.5, w, h };
+
+  function toX(dx){return st.ox + dx*st.sc;}
+  function toY(dy){return st.oy - dy*st.sc;}
+
+  function autoScale(){
+    const dd = datosFn();
+    const pts = dd.points || [];
+    let xmin=0,xmax=0,ymin=0,ymax=0;
+    pts.forEach(p=>{xmin=Math.min(xmin,p.x);xmax=Math.max(xmax,p.x);ymin=Math.min(ymin,p.y);ymax=Math.max(ymax,p.y);});
+    const rx=(xmax-xmin)||1, ry=(ymax-ymin)||1;
+    st.sc = Math.max(3, Math.min(w*0.4/rx, h*0.4/ry));
+    st.ox = w/2 - (xmin+xmax)/2*st.sc;
+    st.oy = h/2 + (ymin+ymax)/2*st.sc;
+    const fMax = dd.maxF || 10;
+    st.sf = Math.max(0.3, Math.min(90/fMax, 5));
+  }
+
+  function dibEjes(){
+    ctx.clearRect(0,0,w,h);
+    const s=st.sc; let paso=1, target=70;
+    while(paso*s<target)paso*=2;
+    while(paso*s>target*2.5&&paso>=2)paso/=2;
+    const oxPx=st.ox, oyPx=st.oy;
+
+    ctx.strokeStyle='#1a1a30';ctx.lineWidth=0.5;
+    for(let i=1;oxPx+i*paso*s<w;i++){ctx.beginPath();ctx.moveTo(oxPx+i*paso*s,0);ctx.lineTo(oxPx+i*paso*s,h);ctx.stroke();}
+    for(let i=1;oxPx-i*paso*s>0;i++){ctx.beginPath();ctx.moveTo(oxPx-i*paso*s,0);ctx.lineTo(oxPx-i*paso*s,h);ctx.stroke();}
+    for(let i=1;oyPx-i*paso*s>0;i++){ctx.beginPath();ctx.moveTo(0,oyPx-i*paso*s);ctx.lineTo(w,oyPx-i*paso*s);ctx.stroke();}
+    for(let i=1;oyPx+i*paso*s<h;i++){ctx.beginPath();ctx.moveTo(0,oyPx+i*paso*s);ctx.lineTo(w,oyPx+i*paso*s);ctx.stroke();}
+
+    ctx.strokeStyle='#555';ctx.lineWidth=1.3;ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(oxPx,0);ctx.lineTo(oxPx,h);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,oyPx);ctx.lineTo(w,oyPx);ctx.stroke();
+    ctx.fillStyle='#555';
+    ctx.beginPath();ctx.moveTo(w-10,oyPx);ctx.lineTo(w-18,oyPx-5);ctx.lineTo(w-18,oyPx+5);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(oxPx,10);ctx.lineTo(oxPx-5,18);ctx.lineTo(oxPx+5,18);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#888';ctx.font='11px "Segoe UI"';ctx.textAlign='center';
+    ctx.fillText('X',w-16,oyPx-8);ctx.fillText('Y',oxPx+14,16);ctx.fillText('O',oxPx+10,oyPx-8);
+
+    ctx.font='10px "Segoe UI"';ctx.fillStyle='#777';const ts=4;
+    for(let i=1;oxPx+i*paso*s<w-25;i++){const cx=oxPx+i*paso*s;ctx.beginPath();ctx.moveTo(cx,oyPx-ts);ctx.lineTo(cx,oyPx+ts);ctx.strokeStyle='#555';ctx.lineWidth=1;ctx.stroke();ctx.fillText((i*paso).toFixed(paso<1?1:0),cx,oyPx+14);}
+    for(let i=1;oxPx-i*paso*s>25;i++){const cx=oxPx-i*paso*s;ctx.beginPath();ctx.moveTo(cx,oyPx-ts);ctx.lineTo(cx,oyPx+ts);ctx.strokeStyle='#555';ctx.lineWidth=1;ctx.stroke();ctx.fillText((-i*paso).toFixed(paso<1?1:0),cx,oyPx+14);}
+    for(let i=1;oyPx-i*paso*s>18;i++){const cy=oyPx-i*paso*s;ctx.beginPath();ctx.moveTo(oxPx-ts,cy);ctx.lineTo(oxPx+ts,cy);ctx.strokeStyle='#555';ctx.lineWidth=1;ctx.stroke();ctx.fillText((i*paso).toFixed(paso<1?1:0),oxPx-18,cy+4);}
+    for(let i=1;oyPx+i*paso*s<h-18;i++){const cy=oyPx+i*paso*s;ctx.beginPath();ctx.moveTo(oxPx-ts,cy);ctx.lineTo(oxPx+ts,cy);ctx.strokeStyle='#555';ctx.lineWidth=1;ctx.stroke();ctx.fillText((-i*paso).toFixed(paso<1?1:0),oxPx-22,cy+4);}
+  }
+
+  function redraw(){dibEjes();if(dibFn)dibFn(ctx,st,toX,toY);}
+
+  canvas.addEventListener('wheel',function(e){
+    e.preventDefault();
+    const rect=canvas.getBoundingClientRect();
+    const mx=(e.clientX-rect.left)*(w/rect.width), my=(e.clientY-rect.top)*(h/rect.height);
+    const factor=e.deltaY>0?1/1.15:1.15;
+    const dx=(mx-st.ox)/st.sc, dy=(st.oy-my)/st.sc;
+    st.sc*=factor;st.sc=Math.max(1,Math.min(800,st.sc));
+    st.ox=mx-dx*st.sc;st.oy=my+dy*st.sc;
+    redraw();
+  });
+
+  let dragging=false,lx=0,ly=0;
+  canvas.addEventListener('mousedown',function(e){if(e.button===0){dragging=true;const rect=canvas.getBoundingClientRect();lx=(e.clientX-rect.left)*(w/rect.width);ly=(e.clientY-rect.top)*(h/rect.height);canvas.style.cursor='grabbing';}});
+  window.addEventListener('mousemove',function(e){if(!dragging)return;const rect=canvas.getBoundingClientRect();const mx=(e.clientX-rect.left)*(w/rect.width),my=(e.clientY-rect.top)*(h/rect.height);st.ox+=mx-lx;st.oy+=my-ly;lx=mx;ly=my;redraw();});
+  window.addEventListener('mouseup',function(){dragging=false;canvas.style.cursor='';});
+  canvas.addEventListener('dblclick',function(){autoScale();redraw();});
+
+  return {init:function(){autoScale();redraw();},state:st,redraw,autoScale,
+    setScaleF:function(v){if(v>0)st.sf=v;else autoScale();const inp=document.getElementById(canvasId.replace('canvas','escF'));if(inp)inp.value=st.sf.toFixed(1);redraw();}
+  };
+}
+
+// ==================== 1. CONCURRENTES ====================
+let cData = { R:0,aR:0,a1:0,a2:0,F1:0,F2:0,ok:false };
+
+function calcConcurrentes(){
+  const R=pv('c_R'),aR=pv('c_aR'),a1=pv('c_a1'),a2=pv('c_a2');
+  const radR=aR*Math.PI/180,r1=a1*Math.PI/180,r2=a2*Math.PI/180;
+  const Rx=R*Math.cos(radR),Ry=R*Math.sin(radR);
+
+  // Sistema: F1*cos(θ1)+F2*cos(θ2)=Rx, F1*sin(θ1)+F2*sin(θ2)=Ry
+  const det = Math.cos(r1)*Math.sin(r2) - Math.sin(r1)*Math.cos(r2); // sin(θ2-θ1)
+  let F1=0,F2=0,ok=false;
+  if(Math.abs(det)>0.0001){
+    F1 = (Rx*Math.sin(r2) - Ry*Math.cos(r2)) / det;
+    F2 = (Ry*Math.cos(r1) - Rx*Math.sin(r1)) / det;
+    ok=true;
+  }
+  setText('c_resF1',ok?F1.toFixed(2)+' N':'—');
+  setText('c_resF2',ok?F2.toFixed(2)+' N':'—');
+  const info=document.getElementById('c_info');
+  info.innerHTML = ok ? '<span style="color:#aaa;">Solución única.</span>' : '<span style="color:#e94560;">⚠ Rectas paralelas: infinitas soluciones o ninguna.</span>';
+  cData = {R,aR,a1,a2,F1,F2,ok};
+  Z.con.redraw();
+}
+
+function dibCon(ctx,st,toX,toY){
+  const d=cData; if(!d.R)return;
+  const ox=toX(0),oy=toY(0),sf=st.sf;
+  const radR=d.aR*Math.PI/180;
+
+  // R (amarillo punteado)
+  const rx=ox+d.R*Math.cos(radR)*sf, ry=oy-d.R*Math.sin(radR)*sf;
+  ctx.strokeStyle='#ffe66d';ctx.lineWidth=3;ctx.setLineDash([10,6]);
+  ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(rx,ry);ctx.stroke();ctx.setLineDash([]);
+  const rlen=Math.sqrt((rx-ox)**2+(ry-oy)**2);
+  if(rlen>2){
+    const ux=(rx-ox)/rlen,uy=(ry-oy)/rlen,tl=12,ang=25*Math.PI/180;
+    ctx.fillStyle='#ffe66d';ctx.beginPath();ctx.moveTo(rx,ry);
+    ctx.lineTo(rx-tl*(ux*Math.cos(ang)-uy*Math.sin(ang)),ry-tl*(ux*Math.sin(ang)+uy*Math.cos(ang)));
+    ctx.lineTo(rx-tl*(ux*Math.cos(-ang)-uy*Math.sin(-ang)),ry-tl*(ux*Math.sin(-ang)+uy*Math.cos(-ang)));
+    ctx.closePath();ctx.fill();
+  }
+  ctx.font='bold 12px "Segoe UI"';ctx.fillStyle='#ffe66d';
+  ctx.fillText('R='+d.R.toFixed(0)+'N',(ox+rx)/2-(ry-oy)/rlen*20,(oy+ry)/2+(rx-ox)/rlen*20);
+
+  // Líneas de dirección (gris fino)
+  [d.a1,d.a2].forEach(a=>{
+    const rad=a*Math.PI/180;
+    const l=Math.max(d.R*sf*0.8,80);
+    ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=1;ctx.setLineDash([3,6]);
+    ctx.beginPath();ctx.moveTo(ox-l*Math.cos(rad),oy+l*Math.sin(rad));
+    ctx.lineTo(ox+l*Math.cos(rad),oy-l*Math.sin(rad));ctx.stroke();ctx.setLineDash([]);
+  });
+
+  // Componentes (rojo, desde origen)
+  if(d.ok){
+    [d.F1,d.F2].forEach((f,i)=>{
+      const rad=(i===0?d.a1:d.a2)*Math.PI/180;
+      const ex=ox+f*Math.cos(rad)*sf, ey=oy-f*Math.sin(rad)*sf;
+      if(Math.abs(f*sf)>2){
+        ctx.strokeStyle='#ff6b6b';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ex,ey);ctx.stroke();
+        const len=Math.sqrt((ex-ox)**2+(ey-oy)**2);
+        const ux=(ex-ox)/len,uy=(ey-oy)/len,tl=10,ang=25*Math.PI/180;
+        ctx.fillStyle='#ff6b6b';ctx.beginPath();ctx.moveTo(ex,ey);
+        ctx.lineTo(ex-tl*(ux*Math.cos(ang)-uy*Math.sin(ang)),ey-tl*(ux*Math.sin(ang)+uy*Math.cos(ang)));
+        ctx.lineTo(ex-tl*(ux*Math.cos(-ang)-uy*Math.sin(-ang)),ey-tl*(ux*Math.sin(-ang)+uy*Math.cos(-ang)));
+        ctx.closePath();ctx.fill();
+        ctx.font='bold 11px "Segoe UI"';ctx.fillStyle='#ff6b6b';
+        ctx.fillText('F'+(i+1)+'='+f.toFixed(1)+'N',(ox+ex)/2-uy*14,(oy+ey)/2+ux*14);
+      }
+    });
+  }
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ox,oy,4,0,Math.PI*2);ctx.fill();
+}
+
+Z.con = crearZoom('c_canvas',function(){
+  const R=cData.R||0; let px=0,py=0;
+  const radR=(cData.aR||0)*Math.PI/180;
+  const pts=[{x:0,y:0},{x:R*Math.cos(radR)*0.1,y:R*Math.sin(radR)*0.1}];
+  return {points:pts, maxF:Math.max(R,cData.F1,cData.F2,10)};
+},dibCon);
+
+function limpConcurrentes(){
+  ['c_R','c_aR','c_a1','c_a2'].forEach(id=>document.getElementById(id).value='');
+  cData={R:0,aR:0,a1:0,a2:0,F1:0,F2:0,ok:false};
+  Z.con.redraw();
+}
+
+// ==================== 2. PARALELAS ====================
+let pData = {R:0,aR:0,xR:0,x1:0,x2:0,F1:0,F2:0,ok:false};
+
+function calcParalelas(){
+  const R=pv('p_R'),aR=pv('p_aR'),xR=pv('p_xR'),x1=pv('p_x1'),x2=pv('p_x2');
+  // F1+F2=R, F1*x1+F2*x2=R*xR
+  const det = x2-x1; // = (1*x2 - 1*x1)
+  let F1=0,F2=0,ok=false;
+  if(Math.abs(det)>0.001){
+    F1 = (R*x2 - R*xR) / det;
+    F2 = (R*xR - R*x1) / det;
+    ok=true;
+  }
+  setText('p_resF1',ok?F1.toFixed(2)+' N':'—');
+  setText('p_resF2',ok?F2.toFixed(2)+' N':'—');
+  const info=document.getElementById('p_info');
+  info.innerHTML = ok ? '<span style="color:#aaa;">Solución única.</span>' : '<span style="color:#e94560;">⚠ Posiciones iguales: sin solución única.</span>';
+  pData = {R,aR,xR,x1,x2,F1,F2,ok};
+  Z.par.redraw();
+}
+
+function dibPar(ctx,st,toX,toY){
+  const d=pData; if(!d.R)return;
+  const sf=st.sf, radR=d.aR*Math.PI/180;
+  const fxR=Math.cos(radR), fyR=Math.sin(radR);
+
+  // R en (xR, 0) amarillo punteado
+  const sxR=toX(d.xR), syR=toY(0);
+  const rxR=sxR+d.R*fxR*sf, ryR=syR-d.R*fyR*sf;
+  ctx.strokeStyle='#ffe66d';ctx.lineWidth=3;ctx.setLineDash([10,6]);
+  ctx.beginPath();ctx.moveTo(sxR,syR);ctx.lineTo(rxR,ryR);ctx.stroke();ctx.setLineDash([]);
+  const rLen=Math.sqrt((rxR-sxR)**2+(ryR-syR)**2);
+  if(rLen>2){const ux=(rxR-sxR)/rLen,uy=(ryR-syR)/rLen;ctx.fillStyle='#ffe66d';ctx.beginPath();ctx.moveTo(rxR,ryR);ctx.lineTo(rxR-12*(ux*0.906-uy*0.423),ryR-12*(ux*0.423+uy*0.906));ctx.lineTo(rxR-12*(ux*0.906+uy*0.423),ryR-12*(-ux*0.423+uy*0.906));ctx.closePath();ctx.fill();}
+  ctx.font='bold 12px "Segoe UI"';ctx.fillStyle='#ffe66d';
+  ctx.fillText('R='+d.R.toFixed(0)+'N',(sxR+rxR)/2-(ryR-syR)/rLen*20,(syR+ryR)/2+(rxR-sxR)/rLen*20);
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sxR,syR,3,0,Math.PI*2);ctx.fill();
+
+  // Marcas de posición
+  [d.x1,d.x2].forEach(x=>{
+    const sx=toX(x);
+    ctx.strokeStyle='rgba(255,255,255,0.15)';ctx.lineWidth=0.8;ctx.setLineDash([3,6]);
+    ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx,st.h);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#888';ctx.font='10px "Segoe UI"';ctx.textAlign='center';
+    ctx.fillText('x='+x.toFixed(1),sx,toY(0)+14);
+  });
+
+  if(d.ok){
+    [{F:d.F1,x:d.x1},{F:d.F2,x:d.x2}].forEach((f,i)=>{
+      const sx=toX(f.x),sy=toY(0);
+      const alt=Math.abs(f.F)*sf, dir=f.F>=0?-1:1;
+      const yS=sy-dir*3,yE=sy+dir*alt;
+      if(alt<2)return;
+      ctx.strokeStyle='#ff6b6b';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(sx,yS);ctx.lineTo(sx,yE);ctx.stroke();
+      const tl=Math.min(14,alt*0.3),ang=25*Math.PI/180;
+      ctx.fillStyle='#ff6b6b';ctx.beginPath();ctx.moveTo(sx,yE);
+      ctx.lineTo(sx-tl*Math.sin(ang),yE-dir*tl*Math.cos(ang));
+      ctx.lineTo(sx+tl*Math.sin(ang),yE-dir*tl*Math.cos(ang));ctx.closePath();ctx.fill();
+      ctx.font='bold 11px "Segoe UI"';ctx.fillStyle='#ff6b6b';
+      ctx.fillText('F'+(i+1)+'='+f.F.toFixed(1)+'N',sx+22,(sy+yE)/2);
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx,sy,3,0,Math.PI*2);ctx.fill();
+    });
+  }
+}
+
+Z.par = crearZoom('p_canvas',function(){
+  const pts=[];if(pData.R){pts.push({x:pData.xR,y:0});pts.push({x:pData.x1,y:0});pts.push({x:pData.x2,y:0});}
+  pts.push({x:0,y:0});
+  return {points:pts, maxF:Math.max(Math.abs(pData.R),Math.abs(pData.F1),Math.abs(pData.F2),10)};
+},dibPar);
+
+function limpParalelas(){
+  ['p_R','p_aR','p_xR','p_x1','p_x2'].forEach(id=>document.getElementById(id).value='');
+  pData={R:0,aR:0,xR:0,x1:0,x2:0,F1:0,F2:0,ok:false};
+  Z.par.redraw();
+}
+
+// ==================== 3. CUALESQUIERA ====================
+let tData = {R:0,aR:0,xR:0,yR:0,pts:[],F:[],ok:false};
+
+function calcCualesquiera(){
+  const R=pv('t_R'),aR=pv('t_aR'),xR=pv('t_xR'),yR=pv('t_yR');
+  const radR=aR*Math.PI/180, Rx=R*Math.cos(radR), Ry=R*Math.sin(radR);
+  const Mo = xR*Ry - yR*Rx;
+
+  const pts=[];
+  for(let i=1;i<=3;i++){
+    const x=pv('t_x'+i),y=pv('t_y'+i),a=pv('t_a'+i);
+    const rad=a*Math.PI/180;
+    pts.push({x,y,a,cos:Math.cos(rad),sin:Math.sin(rad)});
+  }
+
+  // Matriz 3x3:
+  // [cos1  cos2  cos3 ] [F1]   [Rx ]
+  // [sin1  sin2  sin3 ] [F2] = [Ry ]
+  // [m1    m2    m3   ] [F3]   [Mo ]
+  // donde mi = xi*sin(θi) - yi*cos(θi)
+  const m = pts.map(p=>({...p, mo: p.x*p.sin - p.y*p.cos}));
+
+  const a11=m[0].cos,a12=m[1].cos,a13=m[2].cos;
+  const a21=m[0].sin,a22=m[1].sin,a23=m[2].sin;
+  const a31=m[0].mo,a32=m[1].mo,a33=m[2].mo;
+
+  // Regla de Cramer
+  const det = a11*(a22*a33-a23*a32) - a12*(a21*a33-a23*a31) + a13*(a21*a32-a22*a31);
+  let F=[0,0,0], ok=false;
+  if(Math.abs(det)>0.0001){
+    const d1 = Rx*(a22*a33-a23*a32) - a12*(Ry*a33-a23*Mo) + a13*(Ry*a32-a22*Mo);
+    const d2 = a11*(Ry*a33-a23*Mo) - Rx*(a21*a33-a23*a31) + a13*(a21*Mo-Ry*a31);
+    const d3 = a11*(a22*Mo-Ry*a32) - a12*(a21*Mo-Ry*a31) + Rx*(a21*a32-a22*a31);
+    F=[d1/det, d2/det, d3/det];
+    ok=true;
+  }
+  setText('t_resF1',ok?F[0].toFixed(2)+' N':'—');
+  setText('t_resF2',ok?F[1].toFixed(2)+' N':'—');
+  setText('t_resF3',ok?F[2].toFixed(2)+' N':'—');
+  const info=document.getElementById('t_info');
+  info.innerHTML = ok ? '<span style="color:#aaa;">Solución única.</span>' : '<span style="color:#e94560;">⚠ Sistema sin solución única (determinante = 0).</span>';
+  tData = {R,aR,xR,yR,pts,F,ok};
+  Z.cua.redraw();
+}
+
+function dibCua(ctx,st,toX,toY){
+  const d=tData; if(!d.R)return;
+  const sf=st.sf, radR=d.aR*Math.PI/180;
+
+  // R en su punto de aplicación (amarillo punteado)
+  const sxR=toX(d.xR),syR=toY(d.yR);
+  const rxR=sxR+d.R*Math.cos(radR)*sf, ryR=syR-d.R*Math.sin(radR)*sf;
+  ctx.strokeStyle='#ffe66d';ctx.lineWidth=3;ctx.setLineDash([10,6]);
+  ctx.beginPath();ctx.moveTo(sxR,syR);ctx.lineTo(rxR,ryR);ctx.stroke();ctx.setLineDash([]);
+  const rLen=Math.sqrt((rxR-sxR)**2+(ryR-syR)**2);
+  if(rLen>2){const ux=(rxR-sxR)/rLen,uy=(ryR-syR)/rLen;ctx.fillStyle='#ffe66d';ctx.beginPath();ctx.moveTo(rxR,ryR);ctx.lineTo(rxR-12*(ux*0.906-uy*0.423),ryR-12*(ux*0.423+uy*0.906));ctx.lineTo(rxR-12*(ux*0.906+uy*0.423),ryR-12*(-ux*0.423+uy*0.906));ctx.closePath();ctx.fill();}
+  ctx.font='bold 12px "Segoe UI"';ctx.fillStyle='#ffe66d';
+  ctx.fillText('R='+d.R.toFixed(0)+'N',(sxR+rxR)/2-(ryR-syR)/rLen*20,(syR+ryR)/2+(rxR-sxR)/rLen*20);
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sxR,syR,4,0,Math.PI*2);ctx.fill();
+
+  // Rectas de acción de componentes (gris fino)
+  d.pts.forEach(p=>{
+    const sx=toX(p.x),sy=toY(p.y);
+    const l=120;
+    ctx.strokeStyle='rgba(255,255,255,0.15)';ctx.lineWidth=1;ctx.setLineDash([3,6]);
+    ctx.beginPath();ctx.moveTo(sx-l*p.cos,sy+l*p.sin);ctx.lineTo(sx+l*p.cos,sy-l*p.sin);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx,sy,3,0,Math.PI*2);ctx.fill();
+  });
+
+  // Componentes (rojo)
+  if(d.ok){
+    d.pts.forEach((p,i)=>{
+      const f=d.F[i];
+      if(Math.abs(f*sf)<2)return;
+      const sx=toX(p.x),sy=toY(p.y);
+      const ex=sx+f*p.cos*sf, ey=sy-f*p.sin*sf;
+      ctx.strokeStyle='#ff6b6b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(ex,ey);ctx.stroke();
+      const len=Math.sqrt((ex-sx)**2+(ey-sy)**2);
+      const ux=(ex-sx)/len,uy=(ey-sy)/len,tl=Math.min(10,len*0.25),ang=25*Math.PI/180;
+      ctx.fillStyle='#ff6b6b';ctx.beginPath();ctx.moveTo(ex,ey);
+      ctx.lineTo(ex-tl*(ux*Math.cos(ang)-uy*Math.sin(ang)),ey-tl*(ux*Math.sin(ang)+uy*Math.cos(ang)));
+      ctx.lineTo(ex-tl*(ux*Math.cos(-ang)-uy*Math.sin(-ang)),ey-tl*(ux*Math.sin(-ang)+uy*Math.cos(-ang)));
+      ctx.closePath();ctx.fill();
+      ctx.font='bold 11px "Segoe UI"';ctx.fillStyle='#ff6b6b';
+      ctx.fillText('F'+(i+1)+'='+f.toFixed(1)+'N',(sx+ex)/2-uy*14,(sy+ey)/2+ux*14);
+    });
+  }
+}
+
+Z.cua = crearZoom('t_canvas',function(){
+  const pts=[];
+  if(tData.R){pts.push({x:tData.xR,y:tData.yR});tData.pts.forEach(p=>pts.push({x:p.x,y:p.y}));}
+  pts.push({x:0,y:0});
+  const maxF=Math.max(Math.abs(tData.R),...tData.F.map(Math.abs),10);
+  return {points:pts, maxF};
+},dibCua);
+
+function limpCualesquiera(){
+  ['t_R','t_aR','t_xR','t_yR','t_x1','t_y1','t_a1','t_x2','t_y2','t_a2','t_x3','t_y3','t_a3'].forEach(id=>document.getElementById(id).value='');
+  tData={R:0,aR:0,xR:0,yR:0,pts:[],F:[],ok:false};
+  Z.cua.redraw();
+}
+
+// ==================== PERSISTENCIA ====================
+const SK='descFuerzas_v1';
+function guardar(){
+  const d={};
+  ['c_R','c_aR','c_a1','c_a2','p_R','p_aR','p_xR','p_x1','p_x2','t_R','t_aR','t_xR','t_yR','t_x1','t_y1','t_a1','t_x2','t_y2','t_a2','t_x3','t_y3','t_a3'].forEach(id=>{
+    const el=document.getElementById(id);if(el)d[id]=el.value;
+  });
+  localStorage.setItem(SK,JSON.stringify(d));
+}
+function cargar(){
+  try{
+    const raw=localStorage.getItem(SK);if(!raw)return;
+    const d=JSON.parse(raw);
+    Object.keys(d).forEach(id=>{const el=document.getElementById(id);if(el)el.value=d[id];});
+  }catch(e){}
+}
+
+// ==================== INICIO ====================
+window.onload=function(){
+  cargar();
+  calcConcurrentes();calcParalelas();calcCualesquiera();
+  Z.con.init();Z.par.init();Z.cua.init();
+};
+</script>
+</body>
+</html>

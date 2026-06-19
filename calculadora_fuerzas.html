@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Fuerzas — Estática</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#1a1a2e;color:#eee;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;padding:20px;}
+  .container{background:#16213e;border-radius:12px;padding:24px;max-width:1050px;width:100%;box-shadow:0 8px 32px rgba(0,0,0,0.4);}
+  h1{text-align:center;color:#e94560;margin-bottom:16px;font-size:1.5em;}
+
+  .tabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap;}
+  .tab{flex:1;min-width:160px;padding:10px 14px;background:#0f3460;border:none;color:#aaa;font-size:0.9em;font-weight:600;cursor:pointer;border-radius:6px 6px 0 0;transition:.2s;text-align:center;}
+  .tab:hover{color:#fff;background:#1a3a6e;}
+  .tab.activo{background:#e94560;color:#fff;}
+  .seccion{display:none;}
+  .seccion.activo{display:block;}
+
+  .grid{display:grid;grid-template-columns:400px 1fr;gap:20px;}
+  @media(max-width:880px){.grid{grid-template-columns:1fr;}}
+
+  .panel{background:#0f3460;border-radius:8px;padding:20px;margin-bottom:14px;}
+
+  .input-row{display:grid;gap:10px;margin-bottom:8px;}
+  .input-row.c2{grid-template-columns:1fr 1fr;}
+  .input-row.c3{grid-template-columns:1fr 1fr 1fr;}
+  .input-row.c4{grid-template-columns:1fr 1fr 1fr 1fr;}
+  .input-group label{display:block;font-size:0.8em;color:#ccc;margin-bottom:3px;}
+  .input-group input,.input-group select{width:100%;padding:7px 9px;border:1px solid #444;border-radius:6px;background:#1a1a2e;color:#fff;font-size:0.9em;}
+  .input-group input:focus,.input-group select:focus{outline:none;border-color:#e94560;}
+
+  .fuerza-block{background:#1a1a2e;border-radius:8px;padding:12px;margin-bottom:10px;border-left:4px solid #ff6b6b;}
+  .fuerza-block h4{margin-bottom:6px;font-size:0.88em;color:#ff6b6b;}
+
+  button{width:100%;padding:10px;margin-top:8px;border:none;border-radius:6px;font-size:0.95em;font-weight:bold;cursor:pointer;transition:.2s;}
+  .btn-calcular{background:#e94560;color:#fff;}
+  .btn-calcular:hover{background:#c73a52;}
+  .btn-limpiar{background:#333;color:#ccc;}
+  .btn-limpiar:hover{background:#555;}
+
+  .cant-row{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+  .cant-row label{font-size:0.85em;color:#ccc;white-space:nowrap;}
+  .cant-row select{padding:7px 10px;border:1px solid #444;border-radius:6px;background:#1a1a2e;color:#fff;font-size:0.9em;min-width:70px;cursor:pointer;}
+
+  .resultados{background:#1a1a2e;border-radius:8px;padding:14px;margin-top:12px;}
+  .resultados h3{color:#e94560;font-size:0.9em;margin-bottom:8px;}
+  .resultado-item{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #333;font-size:0.88em;}
+  .resultado-item:last-child{border-bottom:none;}
+  .valor{color:#0ff;font-weight:bold;}
+  .comp-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;}
+  .comp-box{background:#0f3460;padding:7px;border-radius:6px;font-size:0.82em;}
+  .comp-box span{color:#aaa;}
+  .comp-box .val{color:#0ff;font-weight:bold;}
+
+  canvas{display:block;width:100%;border-radius:8px;background:#0a0a1a;}
+  .canvas-title{text-align:center;color:#ccc;font-size:0.85em;margin-bottom:4px;}
+  .zoom-hint{text-align:center;color:#555;font-size:0.72em;margin-bottom:4px;}
+  .leyendas{margin-top:10px;display:flex;gap:16px;flex-wrap:wrap;}
+  .leyenda{display:flex;align-items:center;gap:5px;font-size:0.82em;}
+  .info-box{margin-top:8px;background:#0f3460;border-radius:6px;padding:9px;font-size:0.8em;color:#aaa;line-height:1.4;}
+
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button{opacity:1;}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Calculadora de Estática — Resultante de Fuerzas</h1>
+
+  <div class="tabs">
+    <button class="tab activo" onclick="cambiarTab('concurrentes',this)">Fuerzas Concurrentes</button>
+    <button class="tab" onclick="cambiarTab('paralelas',this)">Fuerzas Paralelas</button>
+    <button class="tab" onclick="cambiarTab('cualesquiera',this)">Fuerzas Cualesquiera</button>
+  </div>
+
+  <!-- ==================== FUERZAS CONCURRENTES ==================== -->
+  <div class="seccion activo" id="sec-concurrentes">
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <div class="cant-row">
+            <label>Cantidad de fuerzas:</label>
+            <select id="c_cant" onchange="cambiarCantConcurrentes()">
+              <option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+            </select>
+          </div>
+          <div id="c_inputs"></div>
+          <button class="btn-calcular" onclick="calcConcurrentes();Z.con.init()">Calcular Resultante</button>
+          <button class="btn-limpiar" onclick="limpConcurrentes()">Limpiar</button>
+        </div>
+        <div class="resultados" id="c_resultados">
+          <h3>&#9632; Resultante</h3>
+          <div class="resultado-item"><span>Módulo de R:</span><span class="valor" id="c_resMod">—</span></div>
+          <div class="resultado-item"><span>Ángulo de R:</span><span class="valor" id="c_resAng">—</span></div>
+          <div class="comp-row">
+            <div class="comp-box"><span>R<sub>x</sub></span><div class="val" id="c_resRx">—</div></div>
+            <div class="comp-box"><span>R<sub>y</sub></span><div class="val" id="c_resRy">—</div></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="canvas-title">Método del Polígono</div>
+          <div class="zoom-hint">🖱 Rueda = zoom | Arrastrar = mover | Doble clic = reencuadrar</div>
+          <canvas id="c_canvas" width="560" height="440"></canvas>
+          <div class="leyendas">
+            <div class="leyenda"><span style="color:#ff6b6b;">&#9632;</span> Fuerzas datos</div>
+            <div class="leyenda"><span style="color:#ffe66d;">---</span> Resultante R</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FUERZAS PARALELAS ==================== -->
+  <div class="seccion" id="sec-paralelas">
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <div class="cant-row">
+            <label>Cantidad de fuerzas:</label>
+            <select id="p_cant" onchange="cambiarCantParalelas()">
+              <option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+            </select>
+          </div>
+          <div id="p_inputs"></div>
+          <button class="btn-calcular" onclick="calcParalelas();Z.par.init()">Calcular Resultante</button>
+          <button class="btn-limpiar" onclick="limpParalelas()">Limpiar</button>
+          <div class="info-box">
+            <strong>Teorema de Varignon:</strong><br>
+            R = ΣF<sub>i</sub> &nbsp;|&nbsp; R·x<sub>R</sub> = Σ(F<sub>i</sub> · x<sub>i</sub>)
+          </div>
+        </div>
+        <div class="resultados" id="p_resultados">
+          <h3>&#9632; Resultante</h3>
+          <div class="resultado-item"><span>R:</span><span class="valor" id="p_resR">—</span></div>
+          <div class="resultado-item"><span>x<sub>R</sub>:</span><span class="valor" id="p_resXr">—</span></div>
+          <div class="resultado-item"><span>M<sub>O</sub>:</span><span class="valor" id="p_resMo">—</span></div>
+          <div class="resultado-item" id="p_tipo"></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="canvas-title">Diagrama de Fuerzas Paralelas</div>
+          <div class="zoom-hint">🖱 Rueda = zoom | Arrastrar = mover | Doble clic = reencuadrar &nbsp;|&nbsp; Escala flechas: <input type="number" id="p_escF" value="0" step="0.1" style="width:55px;padding:3px 5px;border:1px solid #555;border-radius:4px;background:#1a1a2e;color:#fff;font-size:0.8em;text-align:center;" onchange="Z.par.setScaleF(+this.value);Z.par.redraw()" title="0 = auto | px por N"></div>
+          <canvas id="p_canvas" width="560" height="440"></canvas>
+          <div class="leyendas">
+            <div class="leyenda"><span style="color:#ff6b6b;">&#9632;</span> Fuerzas datos</div>
+            <div class="leyenda"><span style="color:#ffe66d;">&#9632;</span> Resultante R</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FUERZAS CUALESQUIERA ==================== -->
+  <div class="seccion" id="sec-cualesquiera">
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <div class="cant-row">
+            <label>Cantidad de fuerzas:</label>
+            <select id="t_cant" onchange="cambiarCantCualesquiera()">
+              <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+            </select>
+          </div>
+          <div id="t_inputs"></div>
+          <button class="btn-calcular" onclick="calcCualesquiera();Z.cua.init()">Calcular Resultante</button>
+          <button class="btn-limpiar" onclick="limpCualesquiera()">Limpiar</button>
+          <div class="info-box">
+            <strong>Reducción fuerza-par:</strong><br>
+            R = ΣF &nbsp;|&nbsp; M<sub>O</sub> = Σ(r × F)
+          </div>
+        </div>
+        <div class="resultados" id="t_resultados">
+          <h3>&#9632; Reducción en O</h3>
+          <div class="resultado-item"><span>R:</span><span class="valor" id="t_resR">—</span></div>
+          <div class="resultado-item"><span>θ<sub>R</sub>:</span><span class="valor" id="t_resAng">—</span></div>
+          <div class="resultado-item"><span>M<sub>O</sub>:</span><span class="valor" id="t_resMo">—</span></div>
+          <div class="comp-row">
+            <div class="comp-box"><span>R<sub>x</sub></span><div class="val" id="t_resRx">—</div></div>
+            <div class="comp-box"><span>R<sub>y</sub></span><div class="val" id="t_resRy">—</div></div>
+          </div>
+          <div class="resultado-item"><span>Recta de acción:</span><span class="valor" id="t_recta">—</span></div>
+          <div class="resultado-item" id="t_info"></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="canvas-title">Fuerzas + Recta de acción de R</div>
+          <div class="zoom-hint">🖱 Rueda = zoom | Arrastrar = mover | Doble clic = reencuadrar &nbsp;|&nbsp; Escala flechas: <input type="number" id="t_escF" value="0" step="0.1" style="width:55px;padding:3px 5px;border:1px solid #555;border-radius:4px;background:#1a1a2e;color:#fff;font-size:0.8em;text-align:center;" onchange="Z.cua.setScaleF(+this.value);Z.cua.redraw()" title="0 = auto | px por N"></div>
+          <canvas id="t_canvas" width="580" height="520"></canvas>
+          <div class="leyendas">
+            <div class="leyenda"><span style="color:#ff6b6b;">&#9632;</span> Fuerzas datos</div>
+            <div class="leyenda"><span style="color:#ffe66d;">---</span> R (recta de acción)</div>
+            <div class="leyenda"><span style="color:#fff;font-size:1.2em;">&#9679;</span> Punto de aplicación</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function pv(id){return parseFloat(document.getElementById(id).value)||0;}
+function setText(id,v){document.getElementById(id).textContent=v;}
+
+function cambiarTab(tab,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('activo'));
+  document.querySelectorAll('.seccion').forEach(s=>s.classList.remove('activo'));
+  btn.classList.add('activo');document.getElementById('sec-'+tab).classList.add('activo');
+  if(tab==='concurrentes') Z.con.redraw();
+  if(tab==='paralelas') Z.par.redraw();
+  if(tab==='cualesquiera') Z.cua.redraw();
+}
+
+// ================ SISTEMA DE ZOOM + PAN + ESCALAS SEPARADAS ================
+const Z = {};
+
+function crearZoom(canvasId, datos, dibujarCallback) {
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+
+  const state = {
+    ox: w/2, oy: h/2,      // canvas pixel de (0,0) en coords
+    scaleCoord: 60,         // px por unidad de coordenada
+    scaleFuerza: 0.5,       // px por N (para flechas)
+    w, h
+  };
+
+  function toX(dx) { return state.ox + dx * state.scaleCoord; }
+  function toY(dy) { return state.oy - dy * state.scaleCoord; }
+  function dxFromCanvas(cx) { return (cx - state.ox) / state.scaleCoord; }
+  function dyFromCanvas(cy) { return (state.oy - cy) / state.scaleCoord; }
+
+  function autoScale() {
+    const dd = datos();
+    const pts = dd.points || [];
+    const fMax = dd.maxFuerza || 1;
+
+    // Escala de coordenadas: ajustar para mostrar todos los puntos + origen
+    let xmin = 0, xmax = 0, ymin = 0, ymax = 0;
+    pts.forEach(p => { xmin = Math.min(xmin, p.x); xmax = Math.max(xmax, p.x); ymin = Math.min(ymin, p.y); ymax = Math.max(ymax, p.y); });
+
+    const rx = (xmax - xmin) || 1, ry = (ymax - ymin) || 1;
+    const margen = 0.3;
+    const scX = rx > 0.001 ? w * (1 - 2*margen) / rx : 100;
+    const scY = ry > 0.001 ? h * (1 - 2*margen) / ry : 100;
+    // No bajar de 3 px/unidad (solo para evitar division por cero)
+    state.scaleCoord = Math.max(3, Math.min(scX, scY));
+    state.ox = w/2 - (xmin + xmax)/2 * state.scaleCoord;
+    state.oy = h/2 + (ymin + ymax)/2 * state.scaleCoord;
+
+    // Escala de fuerzas: flecha más grande ~90px, con cotas
+    const raw = fMax > 0 ? 90 / fMax : 0.5;
+    state.scaleFuerza = Math.max(0.3, Math.min(raw, 5));
+    if (state.scaleFuerza < 0.3) state.scaleFuerza = 0.3;
+
+    // Actualizar input de escala si existe
+    const inp = document.getElementById(canvasId.replace('canvas','escF'));
+    if (inp && state.scaleFuerza > 0) inp.value = state.scaleFuerza.toFixed(1);
+  }
+
+  function dibujarEjes() {
+    ctx.clearRect(0, 0, w, h);
+
+    const s = state.scaleCoord;
+    // Paso de grilla: buscar potencia de 2 o 5 que dé ~60-90px
+    let paso = 1;
+    const target = 70;
+    while (paso * s < target) paso *= 2;
+    while (paso * s > target * 2.5 && paso >= 2) paso /= 2;
+    if (paso * s < target * 0.4) { paso = 5; while (paso * s < target) paso *= 2; }
+    if (paso < 1) paso = 1;
+
+    const oxPx = state.ox, oyPx = state.oy;
+
+    // Grilla
+    ctx.strokeStyle = '#1a1a30'; ctx.lineWidth = 0.5;
+    for (let i = 1; oxPx + i*paso*s < w; i++) { ctx.beginPath(); ctx.moveTo(oxPx + i*paso*s, 0); ctx.lineTo(oxPx + i*paso*s, h); ctx.stroke(); }
+    for (let i = 1; oxPx - i*paso*s > 0; i++) { ctx.beginPath(); ctx.moveTo(oxPx - i*paso*s, 0); ctx.lineTo(oxPx - i*paso*s, h); ctx.stroke(); }
+    for (let i = 1; oyPx - i*paso*s > 0; i++) { ctx.beginPath(); ctx.moveTo(0, oyPx - i*paso*s); ctx.lineTo(w, oyPx - i*paso*s); ctx.stroke(); }
+    for (let i = 1; oyPx + i*paso*s < h; i++) { ctx.beginPath(); ctx.moveTo(0, oyPx + i*paso*s); ctx.lineTo(w, oyPx + i*paso*s); ctx.stroke(); }
+
+    // Ejes
+    ctx.strokeStyle = '#555'; ctx.lineWidth = 1.3; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(oxPx, 0); ctx.lineTo(oxPx, h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, oyPx); ctx.lineTo(w, oyPx); ctx.stroke();
+
+    // Flechas
+    ctx.fillStyle = '#555';
+    ctx.beginPath(); ctx.moveTo(w-10, oyPx); ctx.lineTo(w-18, oyPx-5); ctx.lineTo(w-18, oyPx+5); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(oxPx, 10); ctx.lineTo(oxPx-5, 18); ctx.lineTo(oxPx+5, 18); ctx.closePath(); ctx.fill();
+
+    // Etiquetas
+    ctx.fillStyle = '#888'; ctx.font = '11px "Segoe UI"'; ctx.textAlign = 'center';
+    ctx.fillText('X', w-16, oyPx-8); ctx.fillText('Y', oxPx+14, 16); ctx.fillText('O', oxPx+10, oyPx-8);
+
+    // Ticks numéricos
+    ctx.font = '10px "Segoe UI"'; ctx.fillStyle = '#777'; const ts = 4;
+    for (let i = 1; oxPx + i*paso*s < w - 25; i++) {
+      const cx = oxPx + i*paso*s;
+      ctx.beginPath(); ctx.moveTo(cx, oyPx-ts); ctx.lineTo(cx, oyPx+ts); ctx.strokeStyle='#555'; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillText((i*paso).toFixed(paso<1?1:0), cx, oyPx+14);
+    }
+    for (let i = 1; oxPx - i*paso*s > 25; i++) {
+      const cx = oxPx - i*paso*s;
+      ctx.beginPath(); ctx.moveTo(cx, oyPx-ts); ctx.lineTo(cx, oyPx+ts); ctx.strokeStyle='#555'; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillText((-i*paso).toFixed(paso<1?1:0), cx, oyPx+14);
+    }
+    for (let i = 1; oyPx - i*paso*s > 18; i++) {
+      const cy = oyPx - i*paso*s;
+      ctx.beginPath(); ctx.moveTo(oxPx-ts, cy); ctx.lineTo(oxPx+ts, cy); ctx.strokeStyle='#555'; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillText((i*paso).toFixed(paso<1?1:0), oxPx-18, cy+4);
+    }
+    for (let i = 1; oyPx + i*paso*s < h - 18; i++) {
+      const cy = oyPx + i*paso*s;
+      ctx.beginPath(); ctx.moveTo(oxPx-ts, cy); ctx.lineTo(oxPx+ts, cy); ctx.strokeStyle='#555'; ctx.lineWidth=1; ctx.stroke();
+      ctx.fillText((-i*paso).toFixed(paso<1?1:0), oxPx-22, cy+4);
+    }
+  }
+
+  function redraw() {
+    dibujarEjes();
+    if (dibujarCallback) dibujarCallback(ctx, state, toX, toY, dxFromCanvas, dyFromCanvas);
+  }
+
+  // --- Zoom ---
+  function zoom(delta, mx, my) {
+    const factor = delta > 0 ? 1.15 : 1/1.15;
+    const dataX = dxFromCanvas(mx), dataY = dyFromCanvas(my);
+    state.scaleCoord *= factor;
+    state.scaleCoord = Math.max(1, Math.min(800, state.scaleCoord));
+    state.ox = mx - dataX * state.scaleCoord;
+    state.oy = my + dataY * state.scaleCoord;
+    redraw();
+  }
+
+  canvas.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (w / rect.width);
+    const my = (e.clientY - rect.top) * (h / rect.height);
+    zoom(e.deltaY > 0 ? -1 : 1, mx, my);
+  });
+
+  // --- Pan (arrastre con mouse) ---
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('mousedown', function(e) {
+    if (e.button === 0) { // botón izquierdo
+      dragging = true;
+      const rect = canvas.getBoundingClientRect();
+      lastX = (e.clientX - rect.left) * (w / rect.width);
+      lastY = (e.clientY - rect.top) * (h / rect.height);
+      canvas.style.cursor = 'grabbing';
+    }
+  });
+  window.addEventListener('mousemove', function(e) {
+    if (!dragging) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (w / rect.width);
+    const my = (e.clientY - rect.top) * (h / rect.height);
+    state.ox += mx - lastX;
+    state.oy += my - lastY;
+    lastX = mx; lastY = my;
+    redraw();
+  });
+  window.addEventListener('mouseup', function() {
+    dragging = false;
+    canvas.style.cursor = '';
+  });
+
+  // --- Doble clic = reencuadrar ---
+  canvas.addEventListener('dblclick', function() { autoScale(); redraw(); });
+
+  function setScaleF(val) {
+    if (val > 0) state.scaleFuerza = val;
+    else autoScale();
+    redraw();
+  }
+
+  return { init: function() { autoScale(); redraw(); }, state, redraw, autoScale, setScaleF };
+}
+
+// ==================== 1. FUERZAS CONCURRENTES ====================
+function cambiarCantConcurrentes(){
+  const n=parseInt(document.getElementById('c_cant').value);
+  let h='';
+  for(let i=1;i<=n;i++){
+    h+='<div class="input-row c2">'+
+      '<div class="input-group"><label>F<sub>'+i+'</sub> [N]</label><input type="number" id="c_f'+i+'" value="'+(i<=2?[100,80][i-1]:50)+'" step="any"></div>'+
+      '<div class="input-group"><label>θ<sub>'+i+'</sub> [°]</label><input type="number" id="c_a'+i+'" value="'+(i<=2?[0,60][i-1]:120)+'" step="any"></div>'+
+      '</div>';
+  }
+  document.getElementById('c_inputs').innerHTML=h;
+}
+
+let cData = { fuerzas: [], Rx: 0, Ry: 0, mod: 0 };
+function calcConcurrentes(){
+  const n=parseInt(document.getElementById('c_cant').value);
+  const fuerzas=[];
+  for(let i=1;i<=n;i++){
+    const f=pv('c_f'+i), a=pv('c_a'+i), r=a*Math.PI/180;
+    fuerzas.push({f,a,fx:f*Math.cos(r),fy:f*Math.sin(r)});
+  }
+  let Rx=0,Ry=0;
+  fuerzas.forEach(f=>{Rx+=f.fx;Ry+=f.fy;});
+  const mod=Math.sqrt(Rx*Rx+Ry*Ry);
+  let ang=Math.atan2(Ry,Rx)*180/Math.PI; if(ang<-0.001)ang+=360;
+
+  setText('c_resMod',mod.toFixed(2)+' N');setText('c_resAng',ang.toFixed(2)+'°');
+  setText('c_resRx',Rx.toFixed(2)+' N');setText('c_resRy',Ry.toFixed(2)+' N');
+  cData = { fuerzas, Rx, Ry, mod };
+}
+
+function dibCon(ctx, st, toX, toY) {
+  const d = cData;
+  if (!d.fuerzas.length) return;
+
+  function dibVec(x1, y1, x2, y2, color, label, val) {
+    const dx = x2-x1, dy = y2-y1, len = Math.sqrt(dx*dx+dy*dy);
+    if (len < 2) return;
+    ctx.strokeStyle = color; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    const ux = dx/len, uy = dy/len, tl = Math.min(12, len*0.25), ang = 25*Math.PI/180;
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - tl*(ux*Math.cos(ang) - uy*Math.sin(ang)), y2 - tl*(ux*Math.sin(ang) + uy*Math.cos(ang)));
+    ctx.lineTo(x2 - tl*(ux*Math.cos(-ang) - uy*Math.sin(-ang)), y2 - tl*(ux*Math.sin(-ang) + uy*Math.cos(-ang)));
+    ctx.closePath(); ctx.fill();
+    ctx.font = 'bold 11px "Segoe UI"'; ctx.fillStyle = color;
+    ctx.fillText(label + '=' + val.toFixed(1) + 'N', (x1+x2)/2 - uy*16, (y1+y2)/2 + ux*16);
+  }
+
+  const oxPx = toX(0), oyPx = toY(0);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(oxPx, oyPx, 4, 0, Math.PI*2); ctx.fill();
+
+  // Acumular punta del polígono en coordenadas canvas
+  let cxPx = oxPx, cyPx = oyPx;
+  let acumX = 0, acumY = 0;
+  d.fuerzas.forEach((f, i) => {
+    acumX += f.fx; acumY += f.fy;
+    const ex = oxPx + acumX * st.scaleCoord;
+    const ey = oyPx - acumY * st.scaleCoord;
+    dibVec(cxPx, cyPx, ex, ey, '#ff6b6b', 'F' + (i+1), f.f);
+    cxPx = ex; cyPx = ey;
+  });
+
+  // Resultante (usa scaleCoord también)
+  const rx = oxPx + d.Rx * st.scaleCoord;
+  const ry = oyPx - d.Ry * st.scaleCoord;
+  ctx.strokeStyle = '#ffe66d'; ctx.lineWidth = 3; ctx.setLineDash([10, 6]);
+  ctx.beginPath(); ctx.moveTo(oxPx, oyPx); ctx.lineTo(rx, ry); ctx.stroke(); ctx.setLineDash([]);
+  const rdx = rx - oxPx, rdy = ry - oyPx, rlen = Math.sqrt(rdx*rdx + rdy*rdy);
+  if (rlen > 1) {
+    const ux = rdx/rlen, uy = rdy/rlen, tl = 12, ang = 25*Math.PI/180;
+    ctx.fillStyle = '#ffe66d'; ctx.beginPath(); ctx.moveTo(rx, ry);
+    ctx.lineTo(rx - tl*(ux*Math.cos(ang) - uy*Math.sin(ang)), ry - tl*(ux*Math.sin(ang) + uy*Math.cos(ang)));
+    ctx.lineTo(rx - tl*(ux*Math.cos(-ang) - uy*Math.sin(-ang)), ry - tl*(ux*Math.sin(-ang) + uy*Math.cos(-ang)));
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.font = 'bold 12px "Segoe UI"'; ctx.fillStyle = '#ffe66d';
+  ctx.fillText('R=' + d.mod.toFixed(1) + 'N', (oxPx+rx)/2 - rdy/rlen*22, (oyPx+ry)/2 + rdx/rlen*22);
+}
+
+Z.con = crearZoom('c_canvas', function() {
+  // Para concurrentes: las "coordenadas" son las puntas del polígono (en N)
+  const pts = [{x:0, y:0}];
+  let px = 0, py = 0;
+  cData.fuerzas.forEach(f => { px += f.fx; py += f.fy; pts.push({x: px, y: py}); });
+  const maxF = Math.max(...cData.fuerzas.map(f=>f.f), cData.mod, 10);
+  return { points: pts, maxFuerza: maxF };
+}, dibCon);
+
+function limpConcurrentes(){
+  const n=parseInt(document.getElementById('c_cant').value);
+  for(let i=1;i<=n;i++){document.getElementById('c_f'+i).value='';document.getElementById('c_a'+i).value='';}
+  cData = { fuerzas: [], Rx: 0, Ry: 0, mod: 0 };
+  const c=document.getElementById('c_canvas'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+}
+
+// ==================== 2. FUERZAS PARALELAS ====================
+function cambiarCantParalelas(){
+  const n=parseInt(document.getElementById('p_cant').value);
+  let h='';
+  for(let i=1;i<=n;i++){
+    h+='<div class="fuerza-block"><h4>F<sub>'+i+'</sub></h4>'+
+      '<div class="input-row c2">'+
+        '<div class="input-group"><label>F [N]</label><input type="number" id="p_f'+i+'" value="'+(i<=2?[100,60][i-1]:40)+'" step="any"></div>'+
+        '<div class="input-group"><label>Posición x [m]</label><input type="number" id="p_x'+i+'" value="'+(i<=2?[0,3][i-1]:i*2-1)+'" step="any"></div>'+
+      '</div>'+
+      '<div class="input-row c2"><div class="input-group"><label>Sentido</label>'+
+        '<select id="p_s'+i+'"><option value="1">↑ Arriba</option><option value="-1">↓ Abajo</option></select>'+
+      '</div></div></div>';
+  }
+  document.getElementById('p_inputs').innerHTML=h;
+}
+let pData = { fuerzas: [], R: 0, M: 0, xR: null };
+function calcParalelas(){
+  const n=parseInt(document.getElementById('p_cant').value);
+  const fuerzas=[]; let R=0,M=0;
+  for(let i=1;i<=n;i++){
+    const fm=pv('p_f'+i), x=pv('p_x'+i), s=parseInt(document.getElementById('p_s'+i).value);
+    const F=fm*s; R+=F; M+=F*x; fuerzas.push({f:fm,x,s});
+  }
+  const xR=(Math.abs(R)>0.0001)?M/R:null;
+  setText('p_resR',Math.abs(R).toFixed(2)+' N '+(R>=0?'↑':'↓'));
+  setText('p_resXr',xR!==null?xR.toFixed(3)+' m':'Indefinida (R=0)');
+  setText('p_resMo',M.toFixed(2)+' N·m');
+  const tip=document.getElementById('p_tipo');
+  if(Math.abs(R)<0.0001&&Math.abs(M)>0.0001)tip.innerHTML='<span style="color:#e94560;">⚠ Par: R=0, M≠0</span>';
+  else if(Math.abs(R)<0.0001)tip.innerHTML='<span style="color:#aaa;">Equilibrio.</span>';
+  else tip.innerHTML='';
+  pData = { fuerzas, R, M, xR };
+}
+
+function dibPar(ctx, st, toX, toY) {
+  const d = pData;
+  if (!d.fuerzas.length) return;
+
+  // Marcas de posición
+  d.fuerzas.forEach(f => {
+    const sx = toX(f.x);
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 0.8; ctx.setLineDash([3, 6]);
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, st.h); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#888'; ctx.font = '10px "Segoe UI"'; ctx.textAlign = 'center';
+    ctx.fillText('x=' + f.x.toFixed(1), sx, toY(0) + 14);
+  });
+
+  function dibFuerza(x, fMag, sentido, color, label) {
+    const sx = toX(x), sy0 = toY(0);
+    const alt = fMag * st.scaleFuerza;    // <-- escala de fuerza separada
+    const dir = -sentido;
+    const yS = sy0 - dir*3, yE = sy0 + dir*alt;
+    ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(sx, yS); ctx.lineTo(sx, yE); ctx.stroke();
+    const tl = Math.min(14, Math.abs(alt)*0.3), ang = 25*Math.PI/180;
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(sx, yE);
+    ctx.lineTo(sx - tl*Math.sin(ang), yE - dir*tl*Math.cos(ang));
+    ctx.lineTo(sx + tl*Math.sin(ang), yE - dir*tl*Math.cos(ang)); ctx.closePath(); ctx.fill();
+    ctx.font = 'bold 11px "Segoe UI"'; ctx.fillStyle = color;
+    ctx.fillText(label + '=' + fMag.toFixed(1) + 'N', sx + 22, (sy0 + yE)/2);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy0, 3, 0, Math.PI*2); ctx.fill();
+  }
+
+  d.fuerzas.forEach((f, i) => dibFuerza(f.x, f.f, f.s, '#ff6b6b', 'F' + (i+1)));
+
+  if (Math.abs(d.R) > 0.0001 && d.xR !== null && isFinite(d.xR)) {
+    dibFuerza(d.xR, Math.abs(d.R), d.R >= 0 ? 1 : -1, '#ffe66d', 'R');
+    const rcx = toX(d.xR);
+    ctx.fillStyle = '#ffe66d'; ctx.font = 'bold 11px "Segoe UI"'; ctx.textAlign = 'center';
+    ctx.fillText('xR=' + d.xR.toFixed(3) + ' m', rcx, toY(0) + 28);
+  }
+}
+
+Z.par = crearZoom('p_canvas', function() {
+  const pts = [];
+  pData.fuerzas.forEach(f => pts.push({ x: f.x, y: 0 }));
+  if (pData.xR !== null && isFinite(pData.xR)) pts.push({ x: pData.xR, y: 0 });
+  pts.push({x:0, y:0});
+  const maxF = Math.max(...pData.fuerzas.map(f=>f.f), Math.abs(pData.R), 10);
+  return { points: pts, maxFuerza: maxF };
+}, dibPar);
+
+function limpParalelas(){
+  const n=parseInt(document.getElementById('p_cant').value);
+  for(let i=1;i<=n;i++){document.getElementById('p_f'+i).value='';document.getElementById('p_x'+i).value='';document.getElementById('p_s'+i).value='1';}
+  pData = { fuerzas: [], R: 0, M: 0, xR: null };
+  const c=document.getElementById('p_canvas'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+}
+
+// ==================== 3. FUERZAS CUALESQUIERA ====================
+function cambiarCantCualesquiera(){
+  const n=parseInt(document.getElementById('t_cant').value);
+  let h='';
+  for(let i=1;i<=n;i++){
+    const vf=[100,80,120,60,90][i-1]||50, va=[30,120,240,300,45][i-1]||0;
+    const vx=[0,4,2,1,5][i-1]||0, vy=[0,2,6,3,1][i-1]||0;
+    h+='<div class="fuerza-block"><h4>F<sub>'+i+'</sub></h4>'+
+      '<div class="input-row c4">'+
+        '<div class="input-group"><label>F [N]</label><input type="number" id="t_f'+i+'" value="'+vf+'" step="any"></div>'+
+        '<div class="input-group"><label>θ [°]</label><input type="number" id="t_a'+i+'" value="'+va+'" step="any"></div>'+
+        '<div class="input-group"><label>x [m]</label><input type="number" id="t_x'+i+'" value="'+vx+'" step="any"></div>'+
+        '<div class="input-group"><label>y [m]</label><input type="number" id="t_y'+i+'" value="'+vy+'" step="any"></div>'+
+      '</div></div>';
+  }
+  document.getElementById('t_inputs').innerHTML=h;
+}
+
+let tData = { fuerzas: [], Rx: 0, Ry: 0, Mo: 0, Rmod: 0 };
+function calcCualesquiera(){
+  const n=parseInt(document.getElementById('t_cant').value);
+  const fuerzas=[];
+  for(let i=1;i<=n;i++){
+    const f=pv('t_f'+i),a=pv('t_a'+i),x=pv('t_x'+i),y=pv('t_y'+i);
+    const rad=a*Math.PI/180, fx=f*Math.cos(rad), fy=f*Math.sin(rad);
+    fuerzas.push({f,a,x,y,fx,fy});
+  }
+  let Rx=0,Ry=0,Mo=0;
+  fuerzas.forEach(f=>{Rx+=f.fx;Ry+=f.fy;Mo+=f.x*f.fy-f.y*f.fx;});
+  const Rmod=Math.sqrt(Rx*Rx+Ry*Ry);
+  let angR=Math.atan2(Ry,Rx)*180/Math.PI; if(angR<-0.001)angR+=360;
+
+  setText('t_resR',Rmod.toFixed(2)+' N');setText('t_resAng',angR.toFixed(2)+'°');
+  setText('t_resMo',Mo.toFixed(2)+' N·m');setText('t_resRx',Rx.toFixed(2)+' N');setText('t_resRy',Ry.toFixed(2)+' N');
+
+  let recta='';
+  if(Rmod>0.0001){
+    const ix=(Math.abs(Ry)>0.0001)?(-Mo/Ry).toFixed(3):'∞', iy=(Math.abs(Rx)>0.0001)?(Mo/Rx).toFixed(3):'∞';
+    recta='Corta X en '+ix+' m — Corta Y en '+iy+' m';
+  }else recta='No definida (R=0)';
+  setText('t_recta',recta);
+  const info=document.getElementById('t_info');
+  if(Rmod<0.0001)info.innerHTML='<span style="color:#e94560;">⚠ R=0. Par puro o equilibrio.</span>';
+  else info.innerHTML='<span style="color:#aaa;">R sobre su recta de acción produce el mismo M<sub>O</sub>.</span>';
+  tData = { fuerzas, Rx, Ry, Mo, Rmod };
+}
+
+function dibCua(ctx, st, toX, toY) {
+  const d = tData;
+  if (!d.fuerzas.length) return;
+  const sf = st.scaleFuerza;
+
+  function dibF(ddx, ddy, dfx, dfy, color, label, fval) {
+    const sx = toX(ddx), sy = toY(ddy);
+    const ex = sx + dfx * sf;   // flecha usa scaleFuerza
+    const ey = sy - dfy * sf;
+    const len = Math.sqrt((ex-sx)**2 + (ey-sy)**2); if (len < 3) return;
+    ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+    const ux = (ex-sx)/len, uy = (ey-sy)/len, tl = Math.min(10, len*0.25), ang = 25*Math.PI/180;
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(ex, ey);
+    ctx.lineTo(ex - tl*(ux*Math.cos(ang) - uy*Math.sin(ang)), ey - tl*(ux*Math.sin(ang) + uy*Math.cos(ang)));
+    ctx.lineTo(ex - tl*(ux*Math.cos(-ang) - uy*Math.sin(-ang)), ey - tl*(ux*Math.sin(-ang) + uy*Math.cos(-ang)));
+    ctx.closePath(); ctx.fill();
+    ctx.font = 'bold 11px "Segoe UI"'; ctx.fillStyle = color;
+    ctx.fillText(label + '=' + fval.toFixed(0) + 'N', (sx+ex)/2 - uy*14, (sy+ey)/2 + ux*14);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI*2); ctx.fill();
+  }
+
+  d.fuerzas.forEach((v, i) => dibF(v.x, v.y, v.fx, v.fy, '#ff6b6b', 'F' + (i+1), v.f));
+
+  // Recta de acción de R + flecha de R sobre ella
+  if (d.Rmod > 0.0001) {
+    const radR = Math.atan2(d.Ry, d.Rx);
+    // Calcular directamente (dxFromCanvas/dyFromCanvas no son accesibles acá)
+    const sc = st.scaleCoord;
+    const cxData = (st.w/2 - st.ox) / sc, cyData = (st.oy - st.h/2) / sc;
+
+    // Punto sobre la recta más cercano al centro del canvas (proyección)
+    const denom = d.Rx*d.Rx + d.Ry*d.Ry;
+    const dist = (d.Ry*cxData - d.Rx*cyData + d.Mo) / denom;
+    const pxData = cxData - d.Ry * dist;
+    const pyData = cyData + d.Rx * dist;
+
+    // Centro en canvas de ese punto
+    let cxPx = toX(pxData), cyPx = toY(pyData);
+
+    // Si está fuera, buscar intersección con bordes del canvas
+    if (cxPx < 40 || cxPx > st.w-40 || cyPx < 40 || cyPx > st.h-40) {
+      const L = (30 - st.ox)/sc, R = (st.w-30 - st.ox)/sc;
+      const T = (st.oy - 30)/sc, B = (st.oy - (st.h-30))/sc;
+      let bestX = cxPx, bestY = cyPx, bestD = Infinity;
+      const cands = [];
+      if (Math.abs(d.Rx) > 0.0001) {
+        cands.push({x: toX(L), y: toY((d.Ry*L + d.Mo)/d.Rx)});
+        cands.push({x: toX(R), y: toY((d.Ry*R + d.Mo)/d.Rx)});
+      }
+      if (Math.abs(d.Ry) > 0.0001) {
+        cands.push({x: toX((d.Rx*T - d.Mo)/d.Ry), y: toY(T)});
+        cands.push({x: toX((d.Rx*B - d.Mo)/d.Ry), y: toY(B)});
+      }
+      cands.forEach(p => {
+        if (p.x >= 30 && p.x <= st.w-30 && p.y >= 30 && p.y <= st.h-30) {
+          const dd = (p.x-st.w/2)**2 + (p.y-st.h/2)**2;
+          if (dd < bestD) { bestD = dd; bestX = p.x; bestY = p.y; }
+        }
+      });
+      cxPx = bestX; cyPx = bestY;
+      if (cxPx < 0 || cxPx > st.w || cyPx < 0 || cyPx > st.h) {
+        cxPx = st.w/2; cyPx = st.h/2;
+      }
+    }
+
+    // Segmento de la recta de acción (±180px)
+    const segLen = 180;
+    const uxL = Math.cos(radR), uyL = Math.sin(radR);
+    const p1x = cxPx - uxL * segLen, p1y = cyPx + uyL * segLen;
+    const p2x = cxPx + uxL * segLen, p2y = cyPx - uyL * segLen;
+    ctx.strokeStyle = 'rgba(255,215,0,0.6)'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p2x, p2y); ctx.stroke(); ctx.setLineDash([]);
+
+    // Flecha de R (mínimo 40px, amarillo pleno)
+    const flen = Math.max(40, Math.min(d.Rmod * sf * 0.5, 100));
+    const rfdx = Math.cos(radR)*flen, rfdy = Math.sin(radR)*flen;
+    const ex2 = cxPx + rfdx, ey2 = cyPx - rfdy;
+    ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 3.5; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(cxPx, cyPx); ctx.lineTo(ex2, ey2); ctx.stroke();
+    const ux2 = rfdx/flen, uy2 = -rfdy/flen, tl2 = 14, ang2 = 25*Math.PI/180;
+    ctx.fillStyle = '#ffd700'; ctx.beginPath(); ctx.moveTo(ex2, ey2);
+    ctx.lineTo(ex2 - tl2*(ux2*Math.cos(ang2) - uy2*Math.sin(ang2)), ey2 - tl2*(ux2*Math.sin(ang2) + uy2*Math.cos(ang2)));
+    ctx.lineTo(ex2 - tl2*(ux2*Math.cos(-ang2) - uy2*Math.sin(-ang2)), ey2 - tl2*(ux2*Math.sin(-ang2) + uy2*Math.cos(-ang2)));
+    ctx.closePath(); ctx.fill();
+    ctx.font = 'bold 13px "Segoe UI"'; ctx.fillStyle = '#ffd700';
+    ctx.fillText('R=' + d.Rmod.toFixed(0) + ' N', cxPx + ux2*24, cyPx + uy2*24);
+  }
+  if (Math.abs(d.Mo) > 0.0001 && d.Rmod < 0.0001) {
+    ctx.fillStyle = '#e94560'; ctx.font = 'bold 13px "Segoe UI"'; ctx.textAlign = 'center';
+    ctx.fillText('Par puro: M=' + d.Mo.toFixed(1) + ' N·m', st.w/2, 25);
+  }
+}
+
+Z.cua = crearZoom('t_canvas', function() {
+  const pts = [];
+  tData.fuerzas.forEach(f => {
+    pts.push({ x: f.x, y: f.y });
+  });
+  pts.push({ x: 0, y: 0 });
+  const maxF = Math.max(...tData.fuerzas.map(f=>f.f), tData.Rmod, 10);
+  return { points: pts, maxFuerza: maxF };
+}, dibCua);
+
+function limpCualesquiera(){
+  const n=parseInt(document.getElementById('t_cant').value);
+  for(let i=1;i<=n;i++){
+    document.getElementById('t_f'+i).value='';document.getElementById('t_a'+i).value='';
+    document.getElementById('t_x'+i).value='';document.getElementById('t_y'+i).value='';
+  }
+  tData = { fuerzas: [], Rx: 0, Ry: 0, Mo: 0, Rmod: 0 };
+  const c=document.getElementById('t_canvas'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+}
+
+// ==================== INICIO ====================
+const STORAGE_KEY = 'calcFuerzas_v2';
+let _cargando = false;
+
+function guardarEstado() {
+  if (_cargando) return;
+  const data = { c_cant: 2, p_cant: 2, t_cant: 3 };
+  ['c_cant','p_cant','t_cant'].forEach(id => {
+    const el = document.getElementById(id); if (el) data[id] = el.value;
+  });
+  for (let i = 1; i <= 5; i++) {
+    ['c_f','c_a','p_f','p_x','p_s','t_f','t_a','t_x','t_y'].forEach(pref => {
+      const el = document.getElementById(pref + i);
+      if (el) data[pref + i] = el.value;
+    });
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  // Guardar también textos de resultados
+  const resData = {};
+  ['c_resMod','c_resAng','c_resRx','c_resRy','p_resR','p_resXr','p_resMo','t_resR','t_resAng','t_resMo','t_resRx','t_resRy','t_recta'].forEach(id => {
+    const el = document.getElementById(id); if (el) resData[id] = el.textContent;
+  });
+  localStorage.setItem(STORAGE_KEY+'_res', JSON.stringify(resData));
+}
+
+function cargarEstado() {
+  _cargando = true;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) { _cargando = false; return; }
+    const data = JSON.parse(raw);
+    ['c_cant','p_cant','t_cant'].forEach(id => {
+      const el = document.getElementById(id); if (el && data[id]) el.value = data[id];
+    });
+    cambiarCantConcurrentes(); cambiarCantParalelas(); cambiarCantCualesquiera();
+    for (let i = 1; i <= 5; i++) {
+      ['c_f','c_a','p_f','p_x','t_f','t_a','t_x','t_y'].forEach(pref => {
+        const el = document.getElementById(pref + i);
+        if (el && data[pref + i] !== undefined) el.value = data[pref + i];
+      });
+      const ps = document.getElementById('p_s' + i);
+      if (ps && data['p_s' + i] !== undefined) ps.value = data['p_s' + i];
+    }
+    // Cargar resultados guardados
+    const resRaw = localStorage.getItem(STORAGE_KEY+'_res');
+    if (resRaw) {
+      const resData = JSON.parse(resRaw);
+      Object.keys(resData).forEach(id => {
+        const el = document.getElementById(id); if (el) el.textContent = resData[id];
+      });
+      const pr = document.getElementById('p_resultados'); if (pr && resData.p_resR) pr.style.display = 'block';
+      const tr = document.getElementById('t_resultados'); if (tr && resData.t_resR) tr.style.display = 'block';
+    }
+  } catch(e) {}
+  _cargando = false;
+}
+
+// Auto-guardar al calcular
+const origCalcCon = calcConcurrentes, origCalcPar = calcParalelas, origCalcCua = calcCualesquiera;
+calcConcurrentes = function(){ origCalcCon(); guardarEstado(); };
+calcParalelas = function(){ origCalcPar(); guardarEstado(); };
+calcCualesquiera = function(){ origCalcCua(); guardarEstado(); };
+
+window.onload=function(){
+  cargarEstado();
+  calcConcurrentes();calcParalelas();calcCualesquiera();
+  Z.con.init();Z.par.init();Z.cua.init();
+};
+</script>
+</body>
+</html>
